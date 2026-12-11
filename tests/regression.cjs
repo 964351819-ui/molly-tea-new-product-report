@@ -181,7 +181,13 @@ run('loadRepurchaseFiles(repFiles)').then(()=>{
   const exportedSummary=ctx.exportedTable.match(/<Worksheet ss:Name="汇报总结">(.*?)<\/Worksheet>/)[1];
   assert.deepEqual([...exportedSummary.matchAll(/<Data ss:Type="String">([^<]*)<\/Data>/g)].slice(1).map(x=>x[1]),draft.split('\n'));
   nodes.elapsedDays.value='3';
-  assert.doesNotMatch(run('buildSummary(calcReport())'),/平台表现/);
+  const threeDayDraft=run('buildSummary(calcReport())');
+  assert.match(threeDayDraft,/平台表现\n上新三日，与【对比周期】相比.*涨幅排名第【名次】。/);
+  nodes.summaryText.textContent=threeDayDraft;
+  run('lastResult=calcReport();exportWPS()');
+  assert.match(ctx.exportedTable,/<Data ss:Type="String">上新三日，与【对比周期】相比.*涨幅排名第【名次】。<\/Data>/);
+  nodes.elapsedDays.value='14';
+  assert.match(run('buildSummary(calcReport())'),/平台表现\n上新14日，与【对比周期】相比/);
   nodes.elapsedDays.value='1';
   assert.match(run('buildSummary(calcReport())'),/首日数据.*\n[\s\S]*平台表现\n上新首日，与【对比周期】相比/);
   run("repurchaseMeta.forEach(x=>x.date='2026-11-25至2026-12-01')");
@@ -190,6 +196,7 @@ run('loadRepurchaseFiles(repFiles)').then(()=>{
   run("sourceMode='flat';sourceCaps={qty:true,gmv:false}");
   const flexibleDraft=run('buildSummary(calcReport())');
   assert.match(flexibleDraft,/数据达成　【待填写/);
+  assert.match(flexibleDraft,/平台表现\n上新首日，与【对比周期】相比/);
   assert.doesNotMatch(flexibleDraft,/商品GMV|外卖商品榜|区域表现/);
-  console.log('PASS: approved summary structure, period gating, separate top-five repurchase ranks, flexible sources, preview and WPS text parity');
+  console.log('PASS: summary structure, platform prompts for all periods, separate top-five repurchase ranks, flexible sources, preview and WPS text parity');
 }).catch(error=>{console.error(error);process.exitCode=1});
