@@ -169,7 +169,9 @@ run('loadRepurchaseFiles(repFiles)').then(()=>{
   const headings=['数据达成','单品表现','曝光表现','平台表现','区域表现','有效动作与思考'];
   assert.deepEqual(draft.split('\n').filter(line=>headings.some(h=>line.startsWith(h))).map(line=>line.split('　')[0]),headings);
   assert.match(draft,/上海外卖店均 200 杯.*广东外卖销量最高.*广东、浙江、上海位列外卖销量前三/);
-  assert.equal((draft.match(/【待填写：/g)||[]).length,5);
+  assert.match(draft,/曝光表现\n本周期累计曝光【累计曝光量】万次，完成【目标天数】天曝光目标（【目标曝光量】万次）的【曝光达成率】%。同期时间进度为【时间进度】%，曝光进度【领先／落后】【进度差】个百分点。主要曝光资源包括【资源名称】。/);
+  assert.match(draft,/平台表现\n上新七日，与【对比周期】相比，淘宝闪购交易增幅为【淘宝闪购增幅】%，美团订单实付增幅为【美团增幅】%。新品在行业 Top 10 饮品中的涨幅排名第【名次】。/);
+  assert.equal((draft.match(/【待填写：/g)||[]).length,3);
   nodes.summaryTitle={};
   run('renderSummary(buildSummary(calcReport()))');
   assert.match(nodes.summaryText.innerHTML,/<strong>数据达成<\/strong>/);
@@ -181,7 +183,7 @@ run('loadRepurchaseFiles(repFiles)').then(()=>{
   nodes.elapsedDays.value='3';
   assert.doesNotMatch(run('buildSummary(calcReport())'),/平台表现/);
   nodes.elapsedDays.value='1';
-  assert.match(run('buildSummary(calcReport())'),/首日数据.*\n[\s\S]*平台表现/);
+  assert.match(run('buildSummary(calcReport())'),/首日数据.*\n[\s\S]*平台表现\n上新首日，与【对比周期】相比/);
   run("repurchaseMeta.forEach(x=>x.date='2026-11-25至2026-12-01')");
   assert.doesNotMatch(run('buildSummary(calcReport())'),/外卖复购率|复购率排名/);
   nodes.targetMetric.value='product_gmv';
