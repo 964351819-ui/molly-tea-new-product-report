@@ -143,4 +143,51 @@ run('loadRepurchaseFiles(repFiles)').then(()=>{
   assert.throws(()=>run("parseCleaningRows([['商品名称','是否保留'],['茉莉熔岩榛巧Pro','否'],['茉莉熔岩榛巧pro','是']],'测试')"),/同时标记/);
   console.log('PASS: case-insensitive detail, flat, repurchase lookup, rank and deduplication; original display name preserved');
   console.log('PASS: backticks removed across source, focus products, summary, cleaning and repurchase; quantities and platform totals merge correctly');
+
+  nodes.dateRange.value='2026-11-26至2026-12-02';
+  nodes.elapsedDays.value='7';
+  nodes.targetValue.value='1';
+  nodes.targetMetric.value='product_qty';
+  nodes.projectName.value='联名项目';
+  productInputs.splice(0,productInputs.length,{value:'香芋咸酪乳'},{value:'栗子香芋咸酪乳'});
+  ctx.salesRows=[
+    ['上海','香芋咸酪乳','外卖',1000,25000],['上海','香芋咸酪乳','堂食',680,13000],
+    ['浙江','香芋咸酪乳','外卖',2300,57500],['广东','香芋咸酪乳','外卖',1400,35000],
+    ['上海','栗子香芋咸酪乳','外卖',1000,25000],['广东','栗子香芋咸酪乳','外卖',2620,65500],
+    ['广东','日常商品','外卖',4000,100000],['上海','日常商品','外卖',100,2500],
+    ['浙江','日常商品','外卖',800,20000]
+  ].map(([子公司,商品名称,订单类型,商品销量,商品销售额])=>({子公司,商品名称,订单类型,商品销量,商品销售额}));
+  storeInputs.push({dataset:{region:'上海大区'},value:'10'},{dataset:{region:'浙江大区'},value:'100'},{dataset:{region:'广东大区'},value:'100'});
+  run(`sourceMode='detail';sourceCaps={region:true,channel:true,qty:true,gmv:true};sourceRows=normalizeFlatRows(salesRows);cleaningRules=new Map([['剔除','否']]);
+    repurchaseMeta.forEach(x=>x.date='2026-11-26至2026-12-02');
+    repurchaseData=new Map([['第一',900],['香芋咸酪乳',629],['另一商品',650],['第四',550],['第五',500],['栗子香芋咸酪乳',461],['剔除',1000],['合计',1000]].map(([name,repeat])=>[name,{buyers:10000,repeat}]));`);
+  const draft=run('buildSummary(calcReport())');
+  assert.match(draft,/^👍 【1126-1202 联名项目七日数据】/);
+  assert.match(draft,/数据达成　销量冲刺目标达成 83\.20%，落后时间进度 16\.80 个百分点/);
+  assert.match(draft,/香芋咸酪乳销量 4,700 杯，GMV 11\.8 万元，外卖商品榜第 2，外卖复购率 6\.29%，复购率排名第 3/);
+  assert.match(draft,/栗子香芋咸酪乳.*外卖复购率 4\.61%。/);
+  const headings=['数据达成','单品表现','曝光表现','平台表现','区域表现','有效动作与思考'];
+  assert.deepEqual(draft.split('\n').filter(line=>headings.some(h=>line.startsWith(h))).map(line=>line.split('　')[0]),headings);
+  assert.match(draft,/上海外卖店均 200 杯.*广东外卖销量最高.*广东、浙江、上海位列外卖销量前三/);
+  assert.equal((draft.match(/【待填写：/g)||[]).length,5);
+  nodes.summaryTitle={};
+  run('renderSummary(buildSummary(calcReport()))');
+  assert.match(nodes.summaryText.innerHTML,/<strong>数据达成<\/strong>/);
+  assert.equal(nodes.summaryText.innerHTML.replace(/<\/?strong>/g,''),draft);
+  nodes.summaryText.textContent=draft;
+  run('lastResult=calcReport();exportWPS()');
+  const exportedSummary=ctx.exportedTable.match(/<Worksheet ss:Name="汇报总结">(.*?)<\/Worksheet>/)[1];
+  assert.deepEqual([...exportedSummary.matchAll(/<Data ss:Type="String">([^<]*)<\/Data>/g)].slice(1).map(x=>x[1]),draft.split('\n'));
+  nodes.elapsedDays.value='3';
+  assert.doesNotMatch(run('buildSummary(calcReport())'),/平台表现/);
+  nodes.elapsedDays.value='1';
+  assert.match(run('buildSummary(calcReport())'),/首日数据.*\n[\s\S]*平台表现/);
+  run("repurchaseMeta.forEach(x=>x.date='2026-11-25至2026-12-01')");
+  assert.doesNotMatch(run('buildSummary(calcReport())'),/外卖复购率|复购率排名/);
+  nodes.targetMetric.value='product_gmv';
+  run("sourceMode='flat';sourceCaps={qty:true,gmv:false}");
+  const flexibleDraft=run('buildSummary(calcReport())');
+  assert.match(flexibleDraft,/数据达成　【待填写/);
+  assert.doesNotMatch(flexibleDraft,/商品GMV|外卖商品榜|区域表现/);
+  console.log('PASS: approved summary structure, period gating, separate top-five repurchase ranks, flexible sources, preview and WPS text parity');
 }).catch(error=>{console.error(error);process.exitCode=1});
