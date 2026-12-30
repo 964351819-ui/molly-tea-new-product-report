@@ -122,7 +122,51 @@
     @media(max-width:1100px){.layout{grid-template-columns:300px minmax(0,1fr);gap:16px}body{padding:0 16px 32px}.report-toolbar{grid-template-columns:1fr}}
     @media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none;overflow:visible}.topbar h1{font-size:22px}.modebar{height:54px}.primary.big{position:static}.workspace-nav span:last-child{display:none}}
     @media print{body{padding:0}.workspace-nav{display:none}.layout{display:block}.sheet{overflow:visible;box-shadow:none}.table-wrap{overflow:visible}}
-  </style>
+
+    @media screen {
+      .layout .side{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px #18243a0a}
+      @media(min-width:801px){
+        .layout .side{max-height:max(320px,calc(100dvh - var(--panel-top,16px) - 16px))}
+      }
+      .settings-scroll{min-height:0;overflow:auto;scroll-padding:16px;scrollbar-width:thin}
+      .settings-footer{flex:none;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
+      .side #generate{position:static;width:100%;margin:0;height:44px;border-radius:10px;box-shadow:none;font-size:14px}
+      .settings-footer .status.show{margin:0 0 10px;max-height:15vh;overflow:auto;overflow-wrap:anywhere}
+      .side .card{border:0;border-radius:0;box-shadow:none;overflow:visible}
+      .side .card-head{padding:15px 16px 10px;border:0}
+      .side .card-head h2{font-size:15px;color:var(--ink)}
+      .side .card-body{padding:0 16px 12px}
+      .side #dropZone{padding:0;border-color:var(--line-strong);background:var(--field);border-radius:10px}
+      .side #dropZone:is(:hover,:focus-within,.over){border-color:var(--accent);background:var(--accent-soft)}
+      .side .file-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:62px;margin:0;background:none;color:var(--ink);border:0;box-shadow:none;font-size:13px}
+      .side .drop-icon{margin:0;width:30px;height:30px}
+      .side #sourceFile{display:block;position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+      .side .source-option{padding:0;margin:0;border:0;border-bottom:1px solid var(--line)}
+      .side .source-option summary,.side #configCard summary{padding:11px 0;font-size:13px;cursor:pointer}
+      .side .source-option[open]{padding-bottom:12px}
+      .side #configCard .card-head{padding-top:0}
+      .side #configCard .ghost{box-shadow:none;color:var(--accent);border:0;background:transparent;font-size:12px}
+      .side .form-grid,.side .target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .side #configCard .field{margin:0;gap:4px;min-width:0;grid-template-rows:auto auto}
+      .side #configCard :is(input,select){width:100%;min-width:0;height:37px;border-radius:8px;font-size:13px}
+      .side #configCard select{appearance:auto;padding:0 5px;cursor:pointer}
+      .side #configCard :is(input,select):focus{outline:2px solid var(--accent);outline-offset:1px}
+      .side #configCard .target-grid{padding:13px 0;margin:14px 0;border:solid var(--line);border-width:1px 0;border-radius:0;background:none}
+      .side .target-caption{grid-column:1/-1;margin:0;font-size:13px}
+      .side .target-caption:before{display:none}
+      #timeHint,#storeCount{margin-left:auto;color:var(--muted);font-size:12px;font-weight:500;letter-spacing:0}
+      .side #configCard .product-row button{height:37px}
+      .side #configCard .row-actions{margin-top:5px}
+      .side #configCard .row-actions button{flex:1;font-size:12px}
+      .side #configCard>details{margin:0 16px;padding:0;border-top:1px solid var(--line)}
+      .side #configCard summary{display:flex;align-items:center;gap:10px}
+      .side #configCard summary:after{margin:0}
+      .side #storeGrid{padding:0 0 14px;grid-template-columns:1fr 62px 1fr 62px;gap:7px}
+      .side #storeGrid label{white-space:nowrap;font-size:12px}
+      .side #storeGrid input{padding:4px}
+      @media(max-width:800px){.layout .side,.settings-scroll{overflow:visible;max-height:none}.side #configCard :is(input,select){font-size:16px}.side #storeGrid{grid-template-columns:1fr 80px}}
+    }
+</style>
 </head>
 <body>
 <main class="app">
@@ -140,11 +184,12 @@
   </header>
   <div class="intro"><b>免责声明：</b><span>数据结果仅供经营分析与项目复盘参考，请对关键口径和结果进行二次人工复核，最终以业务源表为准。</span></div>
   <div class="layout">
-    <aside class="side">
+    <aside class="side" aria-label="报表设置">
+      <div class="settings-scroll">
       <section class="card">
-        <div class="card-head"><h2><span class="step">1</span>上传数据源</h2><span class="hint">CSV / XLSX</span></div>
+        <div class="card-head"><h2><span class="step">1</span>上传数据源</h2><span class="hint">CSV / XLSX / XLS</span></div>
         <div class="card-body">
-          <div class="drop" id="dropZone"><div class="drop-icon">⇧</div><strong>拖入数据源 CSV / XLSX</strong><small>自动识别可用字段；能计算的正常输出，缺少字段的模块自动隐藏</small><br><label class="file-btn">选择文件<input id="sourceFile" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label></div>
+          <div class="drop" id="dropZone"><label class="file-btn"><span class="drop-icon" aria-hidden="true">↑</span><span>选择文件或拖放至此</span><input id="sourceFile" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label></div>
           <div class="file-state" id="fileState"></div>
           <div class="repurchase-box">
             <div class="repurchase-title"><strong>三平台复购率</strong><span class="optional">可单独使用</span></div>
@@ -173,13 +218,15 @@
             <input id="period" type="hidden">
             <div class="field"><label>订单口径</label><select id="channel"><option>外卖</option><option>堂食</option><option>打包</option></select></div>
           </div>
-          <div class="target-grid"><div class="target-caption">目标与进度</div><div class="field"><label>累计天数</label><input id="elapsedDays" type="number" min="1" value="1"></div><div class="field"><label>目标指标</label><select id="targetMetric"><option value="product_qty">重点商品销量</option><option value="product_gmv">重点商品GMV</option><option value="channel_qty">渠道总销量</option><option value="channel_gmv">渠道总GMV</option></select></div><div class="field"><label>目标值</label><div class="input-unit"><input id="targetValue" type="number" min="0" step="0.01" value="37.7"><span id="targetUnit">万杯</span></div></div><div class="field"><label>目标天数</label><input id="targetDays" type="number" min="1" value="7"></div></div>
-          <div class="field"><label>重点商品（精确匹配）</label><div class="product-list" id="productList"></div><div class="row-actions"><button type="button" id="addProduct">＋ 添加商品</button><button type="button" id="pasteProducts">批量粘贴</button></div></div>
+          <div class="target-grid"><div class="target-caption">目标与进度<output id="timeHint"></output></div><div class="field"><label>累计天数</label><input id="elapsedDays" type="number" min="1" value="1"></div><div class="field"><label>目标指标</label><select id="targetMetric"><option value="product_qty">重点商品销量</option><option value="product_gmv">重点商品GMV</option><option value="channel_qty">渠道总销量</option><option value="channel_gmv">渠道总GMV</option></select></div><div class="field"><label>目标值</label><div class="input-unit"><input id="targetValue" type="number" min="0" step="0.01" value="37.7"><span id="targetUnit">万杯</span></div></div><div class="field"><label>目标天数</label><input id="targetDays" type="number" min="1" value="7"></div></div>
+          <div class="field"><label>重点商品 · 精确匹配</label><div class="product-list" id="productList"></div><div class="row-actions"><button type="button" id="addProduct">＋ 添加商品</button><button type="button" id="pasteProducts">批量粘贴</button></div></div>
         </div>
-        <details><summary>门店数设置</summary><div class="hint" style="padding:0 17px 10px">报表门店数直接使用下方填写值；店均杯数与合计同步计算，可按项目更新。</div><div class="store-grid" id="storeGrid"></div></details>
+        <details><summary>门店数设置 <span id="storeCount"></span></summary><div class="hint" style="padding:0 17px 10px">报表门店数直接使用下方填写值；店均杯数与合计同步计算，可按项目更新。</div><div class="store-grid" id="storeGrid"></div></details>
       </section>
+      </div>
+      <div class="settings-footer">
       <div class="status" id="status"></div>
-      <button class="primary big" id="generate" type="button">生成标准报表</button>
+      <button class="primary big" id="generate" type="button">生成标准报表</button></div>
     </aside>
     <section class="workspace">
       <div class="workspace-nav"><strong>数据报告</strong><span>新品经营分析</span><span>本地处理 · 数据不上传</span></div>
@@ -394,25 +441,13 @@ function renderCleaningState(){
 }
 function clearCleaning(){cleaningRules=new Map();cleaningSource='';$('cleaningPaste').value='';$('cleaningFile').value='';renderCleaningState();showStatus('追加商品名单已清空，默认分类清洗继续生效。',false)}
 function showStatus(text,isError=false){const el=$('status');el.className='status show';el.style.background=isError?'#fff0ef':'#fff8ed';el.style.borderColor=isError?'#f1bbb7':'#f3d4a8';el.style.color=isError?'#a62f27':'#8d5816';el.textContent=text}
-function addProduct(value=''){const row=document.createElement('div');row.className='product-row';row.innerHTML=`<input class="product-input" value="${escapeAttr(normalizeProductName(value))}" placeholder="输入完整商品名称"><button type="button" title="删除">×</button>`;row.querySelector('button').onclick=()=>{row.remove();$('productList').dispatchEvent(new Event('input',{bubbles:true}))};$('productList').appendChild(row)}
+function addProduct(value=''){const row=document.createElement('div');row.className='product-row';row.innerHTML=`<input class="product-input" aria-label="重点商品名称" value="${escapeAttr(normalizeProductName(value))}" placeholder="输入完整商品名称"><button type="button" title="删除">×</button>`;row.querySelector('button').onclick=()=>{row.remove();$('productList').dispatchEvent(new Event('input',{bubbles:true}))};$('productList').appendChild(row)}
 function escapeAttr(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
-const fancySelects=new Map();
-function closeFancySelects(except){fancySelects.forEach((x,id)=>{if(id!==except){x.wrap.classList.remove('open');x.trigger.setAttribute('aria-expanded','false')}})}
-function syncFancySelect(id){const x=fancySelects.get(id);if(!x)return;const selected=x.select.options[x.select.selectedIndex]||x.select.options[0];x.trigger.querySelector('.fancy-value').textContent=selected?.textContent||'';x.menu.querySelectorAll('.fancy-option').forEach(btn=>{const on=btn.dataset.value===x.select.value;btn.classList.toggle('selected',on);btn.setAttribute('aria-selected',String(on))})}
-function initFancySelect(id,title,meta={}){
-  const select=$(id);if(!select||select.closest('.fancy-select'))return;const wrap=document.createElement('div');wrap.className='fancy-select';select.parentNode.insertBefore(wrap,select);wrap.appendChild(select);
-  const trigger=document.createElement('button');trigger.type='button';trigger.className='fancy-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');trigger.innerHTML='<span class="fancy-value"></span><i class="fancy-chevron"></i>';
-  const menu=document.createElement('div');menu.className='fancy-menu';menu.setAttribute('role','listbox');menu.innerHTML=`<div class="fancy-menu-head"><b>${escapeHtml(title)}</b><span>${select.options.length} 个选项</span></div>`+[...select.options].map(o=>`<button type="button" class="fancy-option" role="option" data-value="${escapeAttr(o.value)}"><span>${escapeHtml(o.textContent)}</span><span class="option-meta">${escapeHtml(meta[o.value]||'')}</span><span class="option-check">✓</span></button>`).join('');
-  wrap.append(trigger,menu);const state={wrap,select,trigger,menu};fancySelects.set(id,state);syncFancySelect(id);
-  trigger.onclick=e=>{e.stopPropagation();const opening=!wrap.classList.contains('open');closeFancySelects(opening?id:null);wrap.classList.toggle('open',opening);trigger.setAttribute('aria-expanded',String(opening));if(opening)menu.querySelector('.selected')?.focus()};
-  menu.onclick=e=>{const btn=e.target.closest('.fancy-option');if(!btn)return;select.value=btn.dataset.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncFancySelect(id);wrap.classList.remove('open');trigger.setAttribute('aria-expanded','false');trigger.focus()};
-  select.addEventListener('change',()=>syncFancySelect(id));menu.addEventListener('keydown',e=>{const opts=[...menu.querySelectorAll('.fancy-option')],at=opts.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();opts[(at+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length].focus()}else if(e.key==='Escape'){wrap.classList.remove('open');trigger.setAttribute('aria-expanded','false');trigger.focus()}});
-}
 function updateTargetUnit(){const metric=$('targetMetric').value;$('targetUnit').textContent=metric.endsWith('gmv')?'万元':'万杯'}
 function validDate(y,m,d){const date=new Date(y,m-1,d);return date.getFullYear()===y&&date.getMonth()===m-1&&date.getDate()===d?date:null}
 function reportDates(value){const nums=(String(value??'').match(/\d+/g)||[]).map(Number),year=new Date().getFullYear();let a,b;if(nums.length===3&&nums[0]>=1900){a=validDate(nums[0],nums[1],nums[2]);b=a}else if(nums.length===2){a=validDate(year,nums[0],nums[1]);b=a}else if(nums.length===3){a=validDate(year,nums[0],nums[1]);b=validDate(year,nums[0],nums[2])}else if(nums.length===4){a=validDate(year,nums[0],nums[1]);b=validDate(year,nums[2],nums[3])}else if(nums.length===5){a=validDate(nums[0],nums[1],nums[2]);b=validDate(nums[0],nums[3],nums[4])}else if(nums.length>=6){a=validDate(nums[0],nums[1],nums[2]);b=validDate(nums[3],nums[4],nums[5])}if(a&&b&&b<a&&nums.length<6)b=validDate(a.getFullYear()+1,b.getMonth()+1,b.getDate());return a&&b&&b>=a?[a,b]:null}
 function updatePeriod(){const dates=reportDates($('dateRange').value),weeks=['周日','周一','周二','周三','周四','周五','周六'];$('period').value=dates?dates.map(date=>weeks[date.getDay()]).join('-'):''}
-function renderStores(){const host=$('storeGrid');host.innerHTML='';Object.entries(STORE_DEFAULTS).forEach(([name,count])=>{const l=document.createElement('label');l.textContent=name;const i=document.createElement('input');i.type='number';i.min='0';i.value=count;i.dataset.region=name;host.append(l,i)})}
+function renderStores(){const host=$('storeGrid');host.innerHTML='';Object.entries(STORE_DEFAULTS).forEach(([name,count])=>{const l=document.createElement('label');l.textContent=name;const i=document.createElement('input');i.type='number';i.min='0';i.value=count;i.dataset.region=name;i.setAttribute('aria-label',name+'门店数');host.append(l,i)})}
 function regions(){return [...new Set(sourceRows.map(r=>r['三级机构']).filter(Boolean))]}
 function products(){return uniqueProductNames([...document.querySelectorAll('.product-input')].map(x=>x.value))}
 const n=v=>{const x=Number(String(v??'').replace(/,/g,''));return Number.isFinite(x)?x:0};
@@ -663,7 +698,20 @@ function restore(){try{const c=migrateStoreConfig(JSON.parse(localStorage.getIte
 
 $('sourceFile').onchange=e=>e.target.files[0]&&loadFile(e.target.files[0]);
 ['dragenter','dragover'].forEach(x=>$('dropZone').addEventListener(x,e=>{e.preventDefault();$('dropZone').classList.add('over')}));['dragleave','drop'].forEach(x=>$('dropZone').addEventListener(x,e=>{e.preventDefault();$('dropZone').classList.remove('over')}));$('dropZone').addEventListener('drop',e=>e.dataTransfer.files[0]&&loadFile(e.dataTransfer.files[0]));
-$('repurchaseFiles').addEventListener('change',e=>loadRepurchaseFiles(e.target.files));$('cleaningFile').addEventListener('change',e=>e.target.files[0]&&loadCleaningFile(e.target.files[0]));$('applyCleaning').onclick=()=>{try{parseCleaningRows(cleaningRowsFromText($('cleaningPaste').value),'粘贴名单')}catch(e){$('cleaningState').className='cleaning-state show error';$('cleaningState').textContent='读取失败：'+e.message;showStatus('请检查粘贴内容格式。',true)}};$('clearCleaning').onclick=clearCleaning;$('dateRange').addEventListener('input',updatePeriod);$('targetMetric').addEventListener('change',updateTargetUnit);$('addProduct').onclick=()=>addProduct();$('pasteProducts').onclick=()=>{const text=prompt('粘贴商品名称，每行一个');if(text){text.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(addProduct);$('productList').dispatchEvent(new Event('input',{bubbles:true}))}};$('saveConfig').onclick=saveConfig;$('generate').onclick=()=>{try{sourceRows.length?renderReport(calcReport()):renderRepurchaseOnly()}catch(e){showStatus(e.message,true)}};$('copySummary').onclick=async()=>{const text=$('summaryText').textContent;try{await navigator.clipboard.writeText(text)}catch(e){const area=document.createElement('textarea');area.value=text;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove()}showStatus('汇报总结已复制。')};$('copyTables').onclick=copyTables;$('exportWps').onclick=exportWPS;
+$('repurchaseFiles').addEventListener('change',e=>loadRepurchaseFiles(e.target.files));$('cleaningFile').addEventListener('change',e=>e.target.files[0]&&loadCleaningFile(e.target.files[0]));$('applyCleaning').onclick=()=>{try{parseCleaningRows(cleaningRowsFromText($('cleaningPaste').value),'粘贴名单')}catch(e){$('cleaningState').className='cleaning-state show error';$('cleaningState').textContent='读取失败：'+e.message;showStatus('请检查粘贴内容格式。',true)}};$('clearCleaning').onclick=clearCleaning;$('dateRange').addEventListener('input',updatePeriod);$('targetMetric').addEventListener('change',updateTargetUnit);$('addProduct').onclick=()=>{addProduct();$('productList').lastElementChild.querySelector('input').focus()};$('pasteProducts').onclick=()=>{
+  const text=prompt('每行一个商品，也可粘贴表格中的一列');
+  if(!text)return;
+  const existing=new Set(products().map(productMatchKey));
+  const additions=uniqueProductNames(text.split(/\r?\n|\t/)).filter(name=>!existing.has(productMatchKey(name)));
+  if(!additions.length)return;
+  const blanks=[...document.querySelectorAll('.product-input')].filter(input=>!input.value.trim());
+  for(const name of additions){
+    if(blanks.length)blanks.shift().value=name;
+    else addProduct(name);
+  }
+  $('productList').dispatchEvent(new Event('input',{bubbles:true}));
+};
+$('saveConfig').onclick=saveConfig;$('generate').onclick=()=>{try{sourceRows.length?renderReport(calcReport()):renderRepurchaseOnly()}catch(e){showStatus(e.message,true)}};$('copySummary').onclick=async()=>{const text=$('summaryText').textContent;try{await navigator.clipboard.writeText(text)}catch(e){const area=document.createElement('textarea');area.value=text;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove()}showStatus('汇报总结已复制。')};$('copyTables').onclick=copyTables;$('exportWps').onclick=exportWPS;
 $('productList').addEventListener('input',()=>{if(lastResult?.repurchaseOnly&&repurchaseData.size)renderRepurchaseOnly()});
 $('themeToggle').onclick=()=>{const dark=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=dark?'light':'dark';localStorage.setItem('mnb_theme',dark?'light':'dark');buildAccentGrid();applyAccent(currentAccent,false)};document.documentElement.dataset.theme=localStorage.getItem('mnb_theme')||'light';
 const ACCENTS=[{id:'rose',name:'茶玫',light:'#d94a72',dark:'#f486a6'},{id:'violet',name:'藕紫',light:'#9575cd',dark:'#cbb8e8'},{id:'indigo',name:'靛青',light:'#6c80d6',dark:'#b6c1f0'},{id:'ocean',name:'湖蓝',light:'#3d9bd1',dark:'#a5e0fd'},{id:'teal',name:'黛青',light:'#37ab9d',dark:'#8ff0e0'},{id:'pine',name:'松绿',light:'#54a06a',dark:'#a8f3c4'},{id:'coffee',name:'栗棕',light:'#b57a4d',dark:'#e5c9a9'},{id:'graphite',name:'石墨',light:'#7b8a9e',dark:'#aab6c7'}];
@@ -680,9 +728,8 @@ function applyBackground(){const root=document.documentElement,has=!!backgroundS
 function saveBackground(src){backgroundSrc=src;try{if(src)localStorage.setItem(BG_KEY,src);else localStorage.removeItem(BG_KEY);applyBackground()}catch(e){backgroundSrc='';localStorage.removeItem(BG_KEY);applyBackground();$('bgStatus').textContent='图片过大，未能保存；请换一张较小的照片'}}
 $('bgUpload').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){$('bgStatus').textContent='请选择图片文件';return}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const max=1920,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);saveBackground(canvas.toDataURL('image/jpeg',.82));e.target.value=''};img.onerror=()=>{$('bgStatus').textContent='图片读取失败'};img.src=reader.result};reader.readAsDataURL(file)};$('bgClear').onclick=()=>saveBackground('');$('bgTreatment').onchange=e=>{backgroundTreatment=e.target.value;localStorage.setItem(BG_TREATMENT_KEY,backgroundTreatment);applyBackground()};applyBackground();
 let manualLastFocus=null;function openManual(){manualLastFocus=document.activeElement;$('manualOverlay').classList.add('open');$('manualOverlay').setAttribute('aria-hidden','false');document.body.classList.add('manual-open');$('manualClose').focus()}function closeManual(){$('manualOverlay').classList.remove('open');$('manualOverlay').setAttribute('aria-hidden','true');document.body.classList.remove('manual-open');manualLastFocus?.focus?.()}$('manualOpen').onclick=openManual;$('manualClose').onclick=closeManual;$('manualOverlay').onclick=e=>{if(e.target===$('manualOverlay'))closeManual()};document.querySelectorAll('.manual-nav a').forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'})});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('manualOverlay').classList.contains('open'))closeManual()});
-initFancySelect('channel','选择订单口径',{'外卖':'配送订单','堂食':'门店堂食','打包':'门店打包'});initFancySelect('targetMetric','选择目标指标',{product_qty:'商品销量',product_gmv:'商品GMV',channel_qty:'渠道销量',channel_gmv:'渠道GMV'});document.addEventListener('click',e=>{if(!e.target.closest('.fancy-select'))closeFancySelects()});
 $('defaultCategoryList').textContent=DEFAULT_EXCLUDED_CATEGORIES.join('、');renderCleaningState();
-renderStores();if(!restore()){addProduct('甜菜莓莓冰奶');updatePeriod();updateTargetUnit()}syncFancySelect('channel');syncFancySelect('targetMetric');
+renderStores();if(!restore()){addProduct('甜菜莓莓冰奶');updatePeriod();updateTargetUnit()}
 // Invalidate generated output whenever its inputs change.
 function autoSaveProject(e){
   if(e.target.matches('.product-input'))e.target.value=e.target.value.replace(/`/g,'');
@@ -690,14 +737,31 @@ function autoSaveProject(e){
 }
 document.querySelector('.side').addEventListener('input',autoSaveProject);
 document.querySelector('.side').addEventListener('change',autoSaveProject);
-const memoryHint=document.createElement('p');memoryHint.className='hint';memoryHint.textContent='项目名称、重点商品、累计天数、目标设置及门店数修改后自动记住';memoryHint.style.cssText='margin:0 18px 12px;font-size:11px';$('configCard').append(memoryHint);
+const settingsPanel=document.querySelector('.side');
+function fitSettingsPanel(){
+  if(window.innerWidth<=800)return;
+  const top=Math.max(16,settingsPanel.getBoundingClientRect().top);
+  settingsPanel.style.setProperty('--panel-top',top+'px');
+}
+window.addEventListener('resize',fitSettingsPanel);
+window.addEventListener('scroll',fitSettingsPanel,{passive:true});
+fitSettingsPanel();
+function refreshSettings(){
+  const elapsed=Number($('elapsedDays').value);
+  const days=Number($('targetDays').value);
+  $('timeHint').textContent=elapsed>0&&days>0?'时间进度 '+per(elapsed/days):'';
+  const stores=[...$('storeGrid').querySelectorAll('input')];
+  $('storeCount').textContent=fmt(stores.reduce((total,input)=>total+n(input.value),0))+' 家';
+}
+$('configCard').addEventListener('input',refreshSettings);
+refreshSettings();
 function invalidateReport(){if(!lastResult)return;lastResult=null;$('report').classList.remove('show');$('emptyState').style.display='';showStatus('数据或配置已更新，请重新生成报表。')}
 document.querySelector('.side').addEventListener('input',e=>{if(e.target.matches('input,select,textarea'))invalidateReport()});
 document.querySelector('.side').addEventListener('change',e=>{if(e.target.matches('input,select'))invalidateReport()});
 for(const id of ['applyCleaning','clearCleaning'])$(id).addEventListener('click',invalidateReport);
 $('status').setAttribute('role','status');$('status').setAttribute('aria-live','polite');
 $('manualOpen').textContent='?';$('manualOpen').setAttribute('aria-label','使用说明');
-for(const selector of ['.repurchase-box','.cleaning-box']){const box=document.querySelector(selector),heading=box.querySelector('.repurchase-title');const section=document.createElement('details'),summary=document.createElement('summary');summary.textContent=selector.includes('repurchase')?'复购率补充 · 可独立使用':'商品清洗 · 可选';section.style.cssText='margin-top:16px;border-top:1px solid var(--line);padding-top:12px';summary.style.cssText='cursor:pointer;font-weight:600;font-size:12px;padding:4px 0';box.before(section);section.append(summary,box);box.style.cssText='margin-top:10px;padding-top:0;border:0';if(heading)heading.hidden=true;}
+for(const selector of ['.repurchase-box','.cleaning-box']){const box=document.querySelector(selector),heading=box.querySelector('.repurchase-title');const section=document.createElement('details'),summary=document.createElement('summary');summary.textContent=selector.includes('repurchase')?'三平台复购率 · 可单独使用':'商品清洗 · 默认启用';section.className='source-option';box.before(section);section.append(summary,box);box.style.cssText='margin-top:10px;padding-top:0;border:0';if(heading)heading.style.display='none';}
 document.querySelectorAll('.field').forEach(field=>{const label=field.querySelector('label'),input=field.querySelector('input[id],select[id]');if(label&&input)label.htmlFor=input.id});
 </script>
 </body>
