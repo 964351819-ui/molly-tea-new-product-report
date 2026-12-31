@@ -567,12 +567,6 @@ function renderRegions(r){
   const totals=sumRegionRows(r.areaRows),{stores:totalStores,cq,cg,dq,dg,tq,tg}=totals;
   $('regionTable').innerHTML=`<table class="data-table"><thead><tr><th rowspan="2">子公司</th><th rowspan="2">门店数</th><th colspan="5" class="group">${r.channel}</th><th colspan="4" class="group">堂食+打包</th><th colspan="4" class="group">汇总</th></tr><tr><th>新品销量</th><th>新品GMV</th><th>销量占比</th><th>店均杯数</th><th>大盘贡献率</th><th>新品销量</th><th>新品GMV</th><th>销量占比</th><th title="（堂食销量＋打包销量）÷ 门店数">店均杯数</th><th>新品销量</th><th>新品GMV</th><th>销量占比</th><th title="（外卖销量＋堂食销量＋打包销量）÷ 门店数">店均杯数</th></tr></thead><tbody>${body}<tr class="total"><td>合计</td><td>${fmt(totalStores)}</td><td>${wan(cq)}</td><td>${wan(cg)}</td><td>${per(div(cq,r.channelQty))}</td><td>${fmt(div(cq,totalStores))}</td><td>${per(div(cq,r.productAllQty))}</td><td>${wan(dq)}</td><td>${wan(dg)}</td><td>${per(div(dq,r.dineAllQty))}</td><td>${formatRegionStoreAverage(dq,totalStores)}</td><td>${wan(tq)}</td><td>${wan(tg)}</td><td>${per(div(tq,r.allQty))}</td><td>${formatRegionStoreAverage(totals.combinedQty,totalStores)}</td></tr></tbody></table>`;
 }
-function summaryDateLabel(value){
-  const dates=reportDates(value);
-  if(!dates)return '本期';
-  const short=date=>[date.getMonth()+1,date.getDate()].map(x=>String(x).padStart(2,'0')).join('');
-  return +dates[0]===+dates[1]?short(dates[0]):dates.map(short).join('-');
-}
 function summaryRepurchase(date,excludedNames){
   const dates=reportDates(date);
   const matches=meta=>reportDates(meta.date)?.every((day,i)=>+day===+dates[i]);
@@ -641,7 +635,7 @@ function buildSummary(r){
   }
   const totals=[amounts.length?amounts.join('，')+'。':'',shares.length?'新品'+shares.join('、')+'。':'',contributions.length?`${channel}渠道占新品全渠道${contributions.join('、占新品全渠道')}。`:''].filter(Boolean).join('');
   const goalAvailable=!!(r.targetMetric.endsWith('gmv')?hasGmv:hasSales)&&(items.length>0||r.targetMetric.startsWith('channel'));
-  const blocks=[`👍 【${summaryDateLabel(date)} ${project}${cnNum(r.elapsed)}日数据】`,`数据达成　${summaryTarget(r,goalAvailable)}`];
+  const blocks=[`【${project}${cnNum(r.elapsed)}日数据】`,`数据达成　${summaryTarget(r,goalAvailable)}`];
   if(totals)blocks.push(totals);
   const repeat=summaryRepurchase(date,r.clean.excludedNames);
   const productLines=items.map((x,i)=>{
@@ -659,19 +653,54 @@ function buildSummary(r){
   if(missing.length)productLines.push(`未匹配商品：${missing.join('、')}。`);
   blocks.push(['单品表现',...productLines].join('\n'));
   blocks.push('曝光表现\n本周期累计曝光【累计曝光量】万次，完成【目标天数】天曝光目标（【目标曝光量】万次）的【曝光达成率】%。同期时间进度为【时间进度】%，曝光进度【领先／落后】【进度差】个百分点。主要曝光资源包括【资源名称】。');
-  blocks.push(`平台表现\n上新${cnNum(r.elapsed)}日，与【对比周期】相比，淘宝闪购交易增幅为【淘宝闪购增幅】%，美团订单实付增幅为【美团增幅】%。新品在行业 Top 10 饮品中的涨幅排名第【名次】。`);
+  const ranks=products().length?items.map(item=>`第【${item.name}涨幅名次】`):[];
+  const ranking=ranks.length>1?'分别为'+ranks.join('、'):'为第【涨幅名次】';
+  blocks.push(`平台表现\n上新首日与【对比日期】相比，淘宝闪购交易增幅为【淘宝闪购增幅】%，美团订单实付增幅为【美团增幅】%。新品在饮品行业中的涨幅排名${ranking}。`);
   const region=summaryRegions(r);
   if(region)blocks.push('区域表现\n'+region);
   blocks.push('有效动作与思考\n1. 【待填写：获得的平台榜单名次、推荐位或其他业务成果。】\n2. 【待填写：已上线的套餐、活动、投入的平台资源及观察到的效果。】\n3. 【待填写：本周期的复盘结论与下一阶段行动。】');
-  return blocks.join('\n\n');
+  return blocks.map((block,i)=>i>0&&block!==totals?'• '+block:block).join('\n');
+}
+function summaryMarkup(text,separator){
+  return text.split('\n').map((line,index)=>{
+    if(index===0&&line.startsWith('【'))return `<strong>${escapeHtml(line)}</strong>`;
+    if(!line.startsWith('• '))return escapeHtml(line);
+    const [heading,...rest]=line.slice(2).split('　');
+    return '<span style="color:#245bea">• </span><strong>'+escapeHtml(heading)+'</strong>'+
+      (rest.length?'　'+escapeHtml(rest.join('　')):'');
+  }).join(separator);
 }
 function renderSummary(summary){
   $('summaryTitle').textContent='';
-  $('summaryText').innerHTML=summary.split('\n').map(line=>{
-    if(line.startsWith('数据达成'))return `<strong>数据达成</strong>${escapeHtml(line.slice(4))}`;
-    const escaped=escapeHtml(line);
-    return /^(?:👍 【|单品表现$|曝光表现$|平台表现$|区域表现$|有效动作与思考$)/.test(line)?`<strong>${escaped}</strong>`:escaped;
-  }).join('\n');
+  $('summaryText').innerHTML=summaryMarkup(summary,'\n');
+}
+async function copySummary(){
+  const text=$('summaryText').textContent;
+  try{
+    if(navigator.clipboard?.write&&window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain':new Blob([text],{type:'text/plain'}),
+        'text/html':new Blob([summaryMarkup(text,'<br>')],{type:'text/html'})
+      })]);
+      showStatus('已复制带格式的汇报总结。');
+      return;
+    }
+  }catch{ /* Some browsers only allow plain text. */ }
+  try{
+    await navigator.clipboard.writeText(text);
+  }catch{
+    const area=document.createElement('textarea');
+    area.value=text;
+    document.body.appendChild(area);
+    area.select();
+    try{
+      if(!document.execCommand('copy'))throw new Error();
+    }catch{
+      showStatus('请选中汇报总结手动复制。',true);
+      return;
+    }finally{area.remove()}
+  }
+  showStatus('已复制纯文本总结。');
 }
 function renderQuality(r){if(r.summaryMode){$('quality').innerHTML=`<span class="chip good">识别 ${r.scoped.length.toLocaleString()} 个商品</span><span class="chip good">按可用字段输出</span><span class="chip ${r.missing.length?'warn':'good'}">${r.missing.length?r.missing.length+' 个重点商品未匹配':r.requested.length?'重点商品全部匹配':'展示全部商品'}</span><span class="chip warn">无子公司/渠道字段，已隐藏对应模块</span>`;return}const missing=r.prods.filter(p=>!r.items.find(x=>sameProduct(x.name,p)&&(x.aq||x.ag)));const zeroStores=r.areaRows.filter(x=>!x.stores).map(x=>x.area),missingRep=r.prods.filter(p=>!repurchaseData.has(productMatchKey(p)));$('quality').innerHTML=`<span class="chip good">有效 ${r.scoped.length.toLocaleString()} 行</span><span class="chip ${r.clean.ruleCount?'good':'warn'}">${r.clean.ruleCount?`已清洗：剔除 ${r.clean.removedRows.toLocaleString()} 行`:'未上传清洗名单'}</span><span class="chip good">${r.reg.length} 个区域</span><span class="chip ${missing.length?'warn':'good'}">${missing.length?missing.length+' 个商品未匹配':'商品全部匹配'}</span><span class="chip ${repurchaseMeta.length===3&&!missingRep.length?'good':'warn'}">${!repurchaseMeta.length?'未上传复购率':missingRep.length?missingRep.length+' 个商品无复购率':'复购率已汇总 3 平台'}</span><span class="chip ${zeroStores.length?'warn':'good'}">${zeroStores.length?'缺少 '+zeroStores.join('、')+' 门店数':'门店数已配置'}</span>`}
 function renderReport(r){lastResult=r;$('emptyState').style.display='none';$('report').classList.add('show');$('reportHeading').textContent=($('projectName').value||'商品')+'数据报告';if(r.summaryMode){$('reportMeta').textContent=`${sourceName} · ${r.items.length} 个商品 · ${r.requested.length?'按重点商品精确筛选':'展示全部商品'}`;$('overallTitle').textContent=`菜品销量分析汇总${r.date?'（'+r.date+'）':''}`;$('reportDefinition').style.display='none';$('regionSheet').style.display='none';$('reportFootnote').textContent='说明：表格仅展示源文件可识别并可计算的字段；源文件没有三级机构和订单类型时，子公司、堂食/外卖拆分及大盘贡献率等模块自动隐藏。商品排名按当前销量计算。';$('copyTables').textContent='复制汇总表格';renderFlexibleOverall(r)}else{$('reportMeta').textContent=`${sourceName} · ${r.reg.join(' / ')} · ${r.elapsed}日累计`;$('overallTitle').textContent=`${r.channel}-新品-整体数据（${cnNum(r.elapsed)}日）`;$('regionTitle').textContent=`子公司维度（${cnNum(r.elapsed)}日）`;$('reportDefinition').style.display='';$('regionSheet').style.display='';$('reportFootnote').textContent='说明：复购率因当前源表不含用户/订单标识，未上传复购率文件时显示“—”；商品排名按所选区域、所选渠道、全部商品销量计算。WPS 导出为多工作表 XML 格式，可直接用 WPS/Excel 打开。';$('copyTables').textContent='复制两张表格';renderOverall(r);renderRegions(r)}renderSummary(buildSummary(r));renderQuality(r);$('report').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -721,7 +750,7 @@ $('repurchaseFiles').addEventListener('change',e=>loadRepurchaseFiles(e.target.f
   }
   $('productList').dispatchEvent(new Event('input',{bubbles:true}));
 };
-$('saveConfig').onclick=saveConfig;$('generate').onclick=()=>{try{sourceRows.length?renderReport(calcReport()):renderRepurchaseOnly()}catch(e){showStatus(e.message,true)}};$('copySummary').onclick=async()=>{const text=$('summaryText').textContent;try{await navigator.clipboard.writeText(text)}catch(e){const area=document.createElement('textarea');area.value=text;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove()}showStatus('汇报总结已复制。')};$('copyTables').onclick=copyTables;$('exportWps').onclick=exportWPS;
+$('saveConfig').onclick=saveConfig;$('generate').onclick=()=>{try{sourceRows.length?renderReport(calcReport()):renderRepurchaseOnly()}catch(e){showStatus(e.message,true)}};$('copySummary').onclick=copySummary;$('copyTables').onclick=copyTables;$('exportWps').onclick=exportWPS;
 $('productList').addEventListener('input',()=>{if(lastResult?.repurchaseOnly&&repurchaseData.size)renderRepurchaseOnly()});
 $('themeToggle').onclick=()=>{const dark=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=dark?'light':'dark';localStorage.setItem('mnb_theme',dark?'light':'dark');buildAccentGrid();applyAccent(currentAccent,false)};document.documentElement.dataset.theme=localStorage.getItem('mnb_theme')||'light';
 const ACCENTS=[{id:'rose',name:'茶玫',light:'#d94a72',dark:'#f486a6'},{id:'violet',name:'藕紫',light:'#9575cd',dark:'#cbb8e8'},{id:'indigo',name:'靛青',light:'#6c80d6',dark:'#b6c1f0'},{id:'ocean',name:'湖蓝',light:'#3d9bd1',dark:'#a5e0fd'},{id:'teal',name:'黛青',light:'#37ab9d',dark:'#8ff0e0'},{id:'pine',name:'松绿',light:'#54a06a',dark:'#a8f3c4'},{id:'coffee',name:'栗棕',light:'#b57a4d',dark:'#e5c9a9'},{id:'graphite',name:'石墨',light:'#7b8a9e',dark:'#aab6c7'}];
